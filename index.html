@@ -1,0 +1,297 @@
+import React, { useState, useMemo } from 'react';
+import { Search, Filter, Play, ExternalLink, Info, Heart, ChevronRight } from 'lucide-react';
+
+// 影片資料庫
+const VIDEO_DATA = [
+  {
+    id: '1',
+    title: '從輪椅到床 - 徒手技巧 - 蹺蹺板轉移位法',
+    source: '介護動画のカイゴ大学（介護大学）',
+    location: '日本',
+    category: '輪椅轉床',
+    youtubeId: '1lGKKMhjvyE',
+    url: 'https://youtu.be/1lGKKMhjvyE?si=thQDl7gJ2HaB6k-Q',
+    description: '利用蹺蹺板原理減輕照護者腰部負擔的徒手轉位技巧。'
+  },
+  {
+    id: '2',
+    title: '從床到輪椅 - 徒手技巧 - 蹺蹺板轉移位法',
+    source: '介護動画のカイゴ大学（介護大学）',
+    location: '日本',
+    category: '輪椅轉床',
+    youtubeId: 'A4831fWq5zA',
+    url: 'https://youtu.be/A4831fWq5zA?si=tXHR4_AEUx_9k2Tp',
+    description: '著重於從床邊安全移動至輪椅的步驟，示範重心的轉移與穩定。'
+  },
+  {
+    id: '3',
+    title: '從地面到椅子 - 徒手技巧 (短片示範)',
+    source: '@くろまめさん社長',
+    location: '日本',
+    category: '地面轉位',
+    youtubeId: 'CLJDp1kTI74',
+    url: 'https://youtube.com/shorts/CLJDp1kTI74?si=VOjHJfon3MRqRWQH',
+    isShorts: true,
+    description: '針對跌倒後或需從地面起身至椅子的快速技巧演示。'
+  },
+  {
+    id: '4',
+    title: '從地面到椅子 - 徒手技巧 (1-33秒)',
+    source: '鄭仲宏',
+    location: '芬蘭',
+    category: '地面轉位',
+    youtubeId: 'B2fdt5dnqVk',
+    startTime: 1,
+    endTime: 33,
+    url: 'https://youtu.be/B2fdt5dnqVk?si=SZA2RVKFqkmLKZrD&t=1',
+    description: '芬蘭式照護技巧，示範如何引導使用者從地面移動。'
+  },
+  {
+    id: '5',
+    title: '從地面到椅子 - 徒手技巧 (68-102秒)',
+    source: '鄭仲宏',
+    location: '芬蘭',
+    category: '地面轉位',
+    youtubeId: 'B2fdt5dnqVk',
+    startTime: 68,
+    endTime: 102,
+    url: 'https://youtu.be/B2fdt5dnqVk?si=SZA2RVKFqkmLKZrD&t=68',
+    description: '進階技巧示範，強調照護者與被照護者間的協作平衡。'
+  }
+];
+
+const CATEGORIES = ['全部', '輪椅轉床', '地面轉位'];
+
+const App = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeCategory, setActiveCategory] = useState('全部');
+  const [selectedVideo, setSelectedVideo] = useState(null);
+
+  // 過濾邏輯
+  const filteredVideos = useMemo(() => {
+    return VIDEO_DATA.filter(video => {
+      const matchesSearch = video.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                           video.source.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory = activeCategory === '全部' || video.category === activeCategory;
+      return matchesSearch && matchesCategory;
+    });
+  }, [searchTerm, activeCategory]);
+
+  // YouTube 嵌入網址處理
+  const getEmbedUrl = (video) => {
+    let baseUrl = `https://www.youtube.com/embed/${video.youtubeId}`;
+    if (video.isShorts) {
+      // Shorts 使用相同的 embed 格式
+    }
+    const params = [];
+    if (video.startTime) params.push(`start=${video.startTime}`);
+    if (video.endTime) params.push(`end=${video.endTime}`);
+    params.push('autoplay=1');
+    
+    return params.length > 0 ? `${baseUrl}?${params.join('&')}` : baseUrl;
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+      {/* 頂部導航欄 */}
+      <header className="bg-white border-b sticky top-0 z-30 shadow-sm">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="bg-rose-500 p-1.5 rounded-lg">
+              <Heart className="w-5 h-5 text-white fill-current" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-800">長照轉移位影片大全</h1>
+          </div>
+          <div className="hidden md:block text-sm text-slate-500 italic">
+            專業轉移位技巧資料庫
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        {/* 搜尋與篩選區域 */}
+        <div className="flex flex-col md:flex-row gap-4 mb-8">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="搜尋影片標題、來源或關鍵字..."
+              className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all shadow-sm"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar">
+            {CATEGORIES.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`px-5 py-2.5 rounded-xl whitespace-nowrap text-sm font-medium transition-all ${
+                  activeCategory === cat 
+                  ? 'bg-rose-500 text-white shadow-md shadow-rose-200' 
+                  : 'bg-white text-slate-600 border border-slate-200 hover:border-rose-200'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 影片網格 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredVideos.map(video => (
+            <div 
+              key={video.id} 
+              className="group bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col"
+            >
+              {/* 預覽圖區域 */}
+              <div 
+                className="relative aspect-video bg-slate-200 cursor-pointer overflow-hidden"
+                onClick={() => setSelectedVideo(video)}
+              >
+                <img 
+                  src={`https://img.youtube.com/vi/${video.youtubeId}/mqdefault.jpg`}
+                  alt={video.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                  <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg transform translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+                    <Play className="w-6 h-6 text-rose-500 fill-current" />
+                  </div>
+                </div>
+                <div className="absolute top-3 left-3 flex gap-2">
+                  <span className="px-2 py-1 bg-black/60 backdrop-blur-md text-white text-[10px] rounded font-bold uppercase tracking-wider">
+                    {video.location}
+                  </span>
+                  {video.isShorts && (
+                    <span className="px-2 py-1 bg-red-600 text-white text-[10px] rounded font-bold uppercase tracking-wider">
+                      Shorts
+                    </span>
+                  )}
+                </div>
+                {(video.startTime !== undefined) && (
+                  <div className="absolute bottom-3 right-3 px-2 py-1 bg-black/60 backdrop-blur-md text-white text-[10px] rounded font-mono">
+                    {video.startTime}s - {video.endTime}s
+                  </div>
+                )}
+              </div>
+
+              {/* 內容區域 */}
+              <div className="p-5 flex-1 flex flex-col">
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-xs font-semibold text-rose-500 px-2 py-0.5 bg-rose-50 rounded-full">
+                    {video.category}
+                  </span>
+                </div>
+                <h3 className="font-bold text-slate-800 leading-tight mb-2 line-clamp-2">
+                  {video.title}
+                </h3>
+                <p className="text-sm text-slate-500 line-clamp-2 mb-4">
+                  {video.description}
+                </p>
+                <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">影片來源</span>
+                    <span className="text-xs font-medium text-slate-700 truncate max-w-[150px]">
+                      {video.source}
+                    </span>
+                  </div>
+                  <button 
+                    onClick={() => setSelectedVideo(video)}
+                    className="flex items-center gap-1 text-sm font-bold text-rose-500 hover:text-rose-600"
+                  >
+                    立即觀看 <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* 無結果顯示 */}
+        {filteredVideos.length === 0 && (
+          <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-slate-200">
+            <Info className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-slate-600">找不到相關影片</h3>
+            <p className="text-slate-400">試試看不同的搜尋字眼或分類</p>
+          </div>
+        )}
+      </main>
+
+      {/* 影片播放彈窗 */}
+      {selectedVideo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div 
+            className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm"
+            onClick={() => setSelectedVideo(null)}
+          />
+          <div className="relative bg-white rounded-3xl w-full max-w-4xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+            <button 
+              onClick={() => setSelectedVideo(null)}
+              className="absolute top-4 right-4 z-10 w-10 h-10 bg-white/20 hover:bg-white/40 backdrop-blur-md rounded-full flex items-center justify-center text-white transition-colors"
+            >
+              ✕
+            </button>
+            <div className="aspect-video bg-black">
+              <iframe
+                src={getEmbedUrl(selectedVideo)}
+                title={selectedVideo.title}
+                className="w-full h-full"
+                frameBorder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+            <div className="p-6">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="px-2 py-0.5 bg-rose-100 text-rose-600 text-xs font-bold rounded-full">
+                  {selectedVideo.category}
+                </span>
+                <span className="text-slate-400">•</span>
+                <span className="text-xs text-slate-500 font-medium">{selectedVideo.location}</span>
+              </div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-2">{selectedVideo.title}</h2>
+              <p className="text-slate-600 mb-6">{selectedVideo.description}</p>
+              <div className="flex items-center justify-between py-4 border-t border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">
+                    {selectedVideo.source[0]}
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">影片來源</p>
+                    <p className="text-sm font-semibold text-slate-700">{selectedVideo.source}</p>
+                  </div>
+                </div>
+                <a 
+                  href={selectedVideo.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition-colors"
+                >
+                  在 YouTube 開啟 <ExternalLink className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 頁尾 */}
+      <footer className="bg-white border-t py-12">
+        <div className="max-w-6xl mx-auto px-4 text-center">
+          <p className="text-slate-400 text-sm mb-4">
+            本工具僅供照護教育參考，執行轉移位動作前請務必評估被照護者健康狀況並確保環境安全。
+          </p>
+          <div className="flex items-center justify-center gap-4 text-slate-300">
+            <div className="w-8 h-[1px] bg-current"></div>
+            <Heart className="w-4 h-4 fill-current" />
+            <div className="w-8 h-[1px] bg-current"></div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default App;
